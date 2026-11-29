@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Project page for Demystifying LLM-as-a-Judge: an analytically tractable model for inference-time scaling, ICML 2026.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Demystifying LLM-as-a-Judge">
+  <meta property="og:description" content="When does more inference-time sampling help—and when does an imperfect judge make it hurt?">
+  <meta property="og:image" content="assets/img/social-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Demystifying LLM-as-a-Judge</title>
+
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="assets/js/mathjax-tex-svg.js"></script>
+  <script defer src="assets/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="hero">
+    <p class="venue">ICML 2026</p>
+    <h1>Demystifying LLM-as-a-Judge:<br><span>Analytically Tractable Model for Inference-Time Scaling</span></h1>
+
+    <p class="authors">
+      <a href="https://arxiv.org/search/?query=Indranil+Halder&amp;searchtype=author" rel="author">Indranil Halder</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://arxiv.org/search/?query=Cengiz+Pehlevan&amp;searchtype=author" rel="author">Cengiz Pehlevan</a>
+    </p>
+
+    <div class="affiliation-logos" aria-label="Harvard University">
+      <div class="institute-logos">
+        <img class="logo logo-institute logo-seas" src="assets/img/logos/harvard-seas.png" alt="Harvard John A. Paulson School of Engineering and Applied Sciences">
+        <img class="logo logo-institute logo-kempner" src="assets/img/logos/kempner-institute.png" alt="Kempner Institute at Harvard University">
+      </div>
+    </div>
+
+    <div class="buttons" aria-label="Paper resources">
+      <a class="button" href="assets/paper/demystifying-llm-as-judge.pdf">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6V2zm7 1.5V7h3.5L13 3.5zM8.5 11v1.5h7V11h-7zm0 3.5V16h7v-1.5h-7zm0 3.5v1.5h5V18h-5z"/></svg>
+        Paper
+      </a>
+      <a class="button" href="https://github.com/I-Halder/Demystifying-LLM-as-a-Judge-Analytically-Tractable-Model-for-Inference-Time-Scaling">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.6.1-3.1 0 0 1-.3 3.2 1.2a11.1 11.1 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.5.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.8 5.4-5.5 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .7z"/></svg>
+        Code
+      </a>
+      <a class="button" href="#cite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 5C4.3 5 3 7.1 3 9.4c0 2.1 1.2 3.8 3 4.3-.1 1.8-.9 3.1-2.5 4.2l1.3 1.8c2.8-1.6 4.4-4 4.4-7.3V5h-2zm10 0C14.3 5 13 7.1 13 9.4c0 2.1 1.2 3.8 3 4.3-.1 1.8-.9 3.1-2.5 4.2l1.3 1.8c2.8-1.6 4.4-4 4.4-7.3V5h-2z"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="tldr-box" aria-labelledby="tldr-title">
+      <p><strong id="tldr-title">TL;DR</strong> More inference-time samples are not automatically better. With a well-aligned judge, reward-weighted sampling steadily reduces error; with a misspecified judge, there is a finite best sample count and a best temperature—after which extra compute can make performance worse.</p>
+    </section>
+
+    <nav class="section-nav" aria-label="Page sections">
+      <a href="#overview">Overview</a>
+      <a href="#model">Generic theory</a>
+      <a href="#results">The regimes</a>
+      <a href="#llm-results">LLM experiments</a>
+      <a href="#cite">Cite</a>
+    </nav>
+
+    <section id="overview" class="card intro-section">
+      <div class="section-heading">
+        <p class="eyebrow">The central question</p>
+        <h2>When does “thinking longer” actually help?</h2>
+      </div>
+      <p class="lead">Best-of-$k$ and LLM-as-a-judge systems spend inference-time compute by generating several candidate answers and using a reward model to choose among them. We theoretically analyze how the number of samples $k$, judge quality, reward temperature $T$, and training data jointly determine generalization.</p>
+
+      <div class="pipeline" role="img" aria-label="Input produces k candidate responses; a judge scores them; reward-weighted selection returns an answer">
+        <div class="pipeline-node input-node">
+          <span class="node-number">01</span>
+          <strong>Generate</strong>
+          <span>$k$ candidate responses</span>
+        </div>
+        <svg class="pipeline-arrow" viewBox="0 0 70 24" aria-hidden="true"><path d="M2 12h61m-8-8 8 8-8 8"/></svg>
+        <div class="pipeline-node judge-node">
+          <span class="node-number">02</span>
+          <strong>Judge</strong>
+          <span>score with reward $r$</span>
+        </div>
+        <svg class="pipeline-arrow" viewBox="0 0 70 24" aria-hidden="true"><path d="M2 12h61m-8-8 8 8-8 8"/></svg>
+        <div class="pipeline-node output-node">
+          <span class="node-number">03</span>
+          <strong>Select</strong>
+          <span>softmax at temperature $T$</span>
+        </div>
+      </div>
+
+      <div class="result-grid" aria-label="Key findings">
+        <article class="result-card">
+          <span class="result-index">I</span>
+          <h3>Aligned judge</h3>
+          <p>Error can fall monotonically as $k$ grows. With the perfect reward in the best-of-$k$ limit, it decays as a power law in $k$.</p>
+        </article>
+        <article class="result-card">
+          <span class="result-index">II</span>
+          <h3>Misspecified judge</h3>
+          <p>A finite optimal $k$ appears when judge quality drops beyond a threshold. Beyond it, selecting more aggressively hacks the reward and increases error.</p>
+        </article>
+        <article class="result-card">
+          <span class="result-index">III</span>
+          <h3>Optimal temperature</h3>
+          <p>At fixed $k$, neither uniform weighting nor hard selection is always best. Reward sampling has an interior optimum $T$.</p>
+        </article>
+      </div>
+
+      <div class="figure-pair domain-figure">
+        <figure class="figure-card">
+          <img src="assets/img/reward-domain-t20.jpg" alt="Polar map of reward parameters where error does or does not improve monotonically at temperature 20 sigma squared" loading="lazy" width="1200" height="800">
+          <figcaption>$T = 20\sigma^2$</figcaption>
+        </figure>
+        <figure class="figure-card">
+          <img src="assets/img/reward-domain-t10.jpg" alt="Polar map showing the monotonic-improvement region shrinking at temperature 10 sigma squared" loading="lazy" width="1200" height="800">
+          <figcaption>$T = 10\sigma^2$</figcaption>
+        </figure>
+      </div>
+      <p class="caption wide-caption"><strong>Task-Reward alignment magnitude controls whether inference time scaling is useful.</strong> Red marks reward parameters for which generalization improves monotonically with more inference samples; blue marks parameters with a finite optimal $k$. Lower temperature makes selection more aggressive and shrinks the robust red region.</p>
+    </section>
+
+    <section id="model" class="card">
+      <div class="section-heading">
+        <p class="eyebrow">Generic framework</p>
+        <h2>Inference-time scaling of generic probabilistic models</h2>
+      </div>
+      <p class="lead">Start with any probabilistic predictor, any reward used by a judge, and any task loss. Draw $k$ candidates and use a temperature-controlled softmax to rerank them.</p>
+
+      <div class="equation-block generic-objective">
+        <div class="eq-label">Generic finite-sample reranked loss</div>
+        $$
+        p_{\mathbf{x}}(y):=p(y\mid\mathbf{x},\mathcal D),\quad
+        Y_{1:k}\stackrel{\mathrm{iid}}{\sim}p_{\mathbf{x}},\quad
+        \delta_k^{(\ell,r)}(\mathbf{x},T)
+        :=\mathbb E\!\left[
+        \frac{\sum_{i=1}^k \ell(Y_i,\mathbf{x})e^{r(Y_i,\mathbf{x})/T}}
+        {\sum_{j=1}^k e^{r(Y_j,\mathbf{x})/T}}
+        \right].
+        $$
+      </div>
+
+      <div class="model-grid generic-grid">
+        <article class="definition-card">
+          <span class="definition-symbol">$\mathbf{x},\mathcal D$</span>
+          <h3>Input and training data</h3>
+          <p>$\mathbf{x}$ is the fixed test input; $\mathcal D$ is the data used to fit the base predictor.</p>
+        </article>
+        <article class="definition-card">
+          <span class="definition-symbol">$p_{\mathbf{x}}(y)$</span>
+          <h3>Predictive distribution</h3>
+          <p>The arbitrary conditional law $p(y\mid\mathbf{x},\mathcal D)$ from which candidates are generated.</p>
+        </article>
+        <article class="definition-card">
+          <span class="definition-symbol">$Y_{1:k},k$</span>
+          <h3>Candidates and budget</h3>
+          <p>$Y_1,\ldots,Y_k$ are independent draws from $p_{\mathbf{x}}$; $k$ is the inference-time sample budget.</p>
+        </article>
+        <article class="definition-card">
+          <span class="definition-symbol">$r(y,\mathbf{x})$</span>
+          <h3>Reward</h3>
+          <p>The judge score used for selection. Larger $r$ gives a candidate more softmax weight.</p>
+        </article>
+        <article class="definition-card">
+          <span class="definition-symbol">$\ell(y,\mathbf{x})$</span>
+          <h3>Task loss</h3>
+          <p>The quantity we actually want to minimize; it need not be the negative of the reward.</p>
+        </article>
+        <article class="definition-card">
+          <span class="definition-symbol">$T$</span>
+          <h3>Reward temperature</h3>
+          <p>$T\to\infty$ approaches uniform weighting; $T\to0$ approaches hard best-of-$k$ selection.</p>
+        </article>
+        <article class="definition-card">
+          <span class="definition-symbol">$\delta_k^{(\ell,r)}$</span>
+          <h3>Reranked task loss</h3>
+          <p>The expected softmax-weighted loss at input $\mathbf{x}$ after drawing exactly $k$ candidates.</p>
+        </article>
+        <article class="definition-card">
+          <span class="definition-symbol">$\mu_\ell,\mu_r,\operatorname{Cov}_{\mathbf{x}}$</span>
+          <h3>Base-law statistics</h3>
+          <p>$\mu_\ell=\mathbb E[\ell]$, $\mu_r=\mathbb E[r]$, and $\operatorname{Cov}_{\mathbf{x}}$ is covariance, all over one draw $Y\sim p_{\mathbf{x}}$.</p>
+        </article>
+      </div>
+
+      <div class="generic-regimes">
+        <article class="regime-card">
+          <p class="result-label">High temperature</p>
+          <h3>Alignment governs the first gain; fluctuations create optima</h3>
+          <p>Assume the displayed moments exist under $p_{\mathbf{x}}$. Expanding in $1/T$ gives</p>
+          <div class="mini-equation">
+            $$\begin{aligned}
+            \delta_k^{(\ell,r)}
+            &=\mu_\ell+\frac{k-1}{kT}\operatorname{Cov}_{\mathbf{x}}(\ell,r)\\
+            &\quad+\frac{(k-1)(k-2)}{2k^2T^2}\\
+            &\qquad\times\operatorname{Cov}_{\mathbf{x}}\!\left(\ell,(r-\mu_r)^2\right)
+            +O(T^{-3}).
+            \end{aligned}$$
+          </div>
+          <ul>
+            <li><strong>First order:</strong> reranking helps exactly when $\operatorname{Cov}_{\mathbf{x}}(\ell,r)&lt;0$—higher reward correlates with lower loss. This term alone is monotone in both $k$ and $1/T$.</li>
+            <li><strong>Second order:</strong> if $\operatorname{Cov}_{\mathbf{x}}(\ell,(r-\mu_r)^2)&gt;0$, aggressive selection can amplify reward noise or misspecification, producing a finite optimal $k$ or $T$.</li>
+          </ul>
+        </article>
+
+        <article class="regime-card">
+          <p class="result-label">Low temperature</p>
+          <h3>Local coverage near the reward maximizer sets the scaling law</h3>
+          <p>Assume $r$ is smooth with local maximizer $y_\star(\mathbf{x})$, curvature $\kappa=-\partial_y^2r(y_\star,\mathbf{x})&gt;0$, and set $\mu_R(\mathbf{x})=y_\star(\mathbf{x})$. If the predictive density near that point obeys</p>
+          <div class="mini-equation">
+            $$\begin{aligned}
+            g_{R,\mathbf{x}}(u)&:=p_{\mathbf{x}}(\mu_R+u),\\
+            g_{R,\mathbf{x}}(u)&=c_{R,\mathbf{x}}|u|^\beta+o(|u|^\beta),\\
+            &\hspace{-1.5em}c_{R,\mathbf{x}}&gt;0,\qquad \beta&gt;-1.
+            \end{aligned}$$
+          </div>
+          <p>then $\beta$ is the local coverage exponent. Let $Y_{(R)}$ be the candidate closest to $\mu_R$, $S_k=Y_{(R)}-\mu_R$, $\mu_T$ the target output, and $\Delta_{\mathbf{x}}=\mu_R-\mu_T$ the judge–target mismatch. As $k$ grows,</p>
+          <div class="mini-equation">
+            $$\mathbb E[S_k^2\mid\mathbf{x}]\asymp k^{-2/(\beta+1)},\qquad
+            \mathbb E[(Y_{(R)}-\mu_T)^2\mid\mathbf{x}]
+            \longrightarrow \Delta_{\mathbf{x}}^2.$$
+          </div>
+          <p>For an aligned judge ($\Delta_{\mathbf{x}}=0$), the full error decays as $k^{-2/(\beta+1)}$. A regular positive density has $\beta=0$, leading to the $k^{-2}$ law.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="results" class="card">
+      <div class="section-heading">
+        <p class="eyebrow">Analytical results</p>
+        <h2>Three regimes of inference-time scaling</h2>
+      </div>
+
+      <div class="assumption-block plot-specialization">
+        <p class="block-kicker">A simple special case</p>
+        <p>The plots below use Bayesian linear regression only as a tractable instance of the generic framework: $p_{\mathbf{x}}=\mathcal N(m(\mathbf{x}),s^2(\mathbf{x}))$, $\ell(y,\mathbf{x})=(y-\mu_T(\mathbf{x}))^2$, and $r(y,\mathbf{x})=-(y-\mu_R(\mathbf{x}))^2$. Here $m$ and $s$ are the posterior predictive mean and standard deviation, $d$ is the input dimension, $\mu_T=\mathbf w_T\!\cdot\!\mathbf{x}/\sqrt d$ is the teacher target, and $\mu_R=\mathbf w_R\!\cdot\!\mathbf{x}/\sqrt d$ is the judge’s preferred output. Thus $\mathbf w_T$ and $\mathbf w_R$ parameterize the target and reward in the Gaussian example.</p>
+      </div>
+
+      <div class="tabs" data-tab-group="theory">
+        <div class="tab-buttons" role="tablist" aria-label="Theory result views">
+          <button class="tab-button" type="button" role="tab" aria-selected="true" aria-controls="tab-k" id="button-k">Optimal samples</button>
+          <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-t" id="button-t" tabindex="-1">Optimal temperature</button>
+          <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-power" id="button-power" tabindex="-1">Power-law limit</button>
+        </div>
+
+        <div class="tab-panel" id="tab-k" role="tabpanel" aria-labelledby="button-k" data-tab-group="theory">
+          <div class="result-split">
+            <div class="result-copy">
+              <p class="result-label">Result 1</p>
+              <h3>More samples can eventually hurt</h3>
+              <p>At sufficiently high temperature, the leading finite-$k$ correction separates into a helpful variance-reduction term and a harmful reward-mismatch term. When mismatch dominates, error is non-monotonic and the optimal sample count is finite.</p>
+            </div>
+            <figure class="figure-card result-figure">
+              <img src="assets/img/optimal-k.jpg" alt="Generalization error versus sample count for several reward misspecification levels, each with a marked theoretical optimum" loading="lazy" width="1200" height="736">
+              <figcaption>The theory-predicted $k_{\mathrm{opt}}$ tracks the empirical minimum.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-t" role="tabpanel" aria-labelledby="button-t" data-tab-group="theory" hidden>
+          <div class="result-split">
+            <div class="result-copy">
+              <p class="result-label">Result 2</p>
+              <h3>Reward sampling has a best temperature</h3>
+              <p>High temperature underuses reward information; low temperature overcommits to any judge error. The balance produces an interior optimum whose position shifts downward as the reward becomes better aligned.</p>
+            </div>
+            <figure class="figure-card result-figure">
+              <img src="assets/img/optimal-temperature.jpg" alt="Generalization error versus reward temperature for several reward mismatch levels, with theoretical optima marked" loading="lazy" width="1200" height="713">
+              <figcaption>The optimal $T$ moves with reward quality and agrees with the analytical prediction.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-power" role="tabpanel" aria-labelledby="button-power" data-tab-group="theory" hidden>
+          <div class="result-split result-solo">
+            <div class="result-copy">
+              <p class="result-label">Result 3</p>
+              <h3>Perfect judge, best-of-$k$ selection follows a power law</h3>
+              <p>The better investment depends on the reward regime. Near power law regimes, increasing $k$ can dominate adding training examples. Under softer or noisier reward selection, more training data can provide the larger gain.</p>
+              <div class="figure-pair compute-figures">
+                <figure class="figure-card">
+                  <img src="assets/img/compute-best-of-k.jpg" alt="Theory and experiment comparison showing inference-time samples are more useful than more training data in the best-of-k regime" loading="lazy" width="1200" height="711">
+                  <figcaption><strong>Hard, accurate reward.</strong> Scaling inference samples is favored.</figcaption>
+                </figure>
+                <figure class="figure-card">
+                  <img src="assets/img/compute-soft-reward.jpg" alt="Theory and experiment comparison showing training data are more useful than inference samples under soft reward selection" loading="lazy" width="1200" height="713">
+                  <figcaption><strong>Soft reward.</strong> Scaling the training set is favored.</figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="llm-results" class="card">
+      <div class="section-heading">
+        <p class="eyebrow">From the toy model to language models</p>
+        <h2>Qualitative agreement with LLM reasoning</h2>
+      </div>
+      <p class="lead">Experiments on GSM8K use Llama-3-8B-Instruct to generate answers and Mistral-7B-Instruct-v0.3 as a judge. The observed error curves reproduce both model predictions: an optimal inference sample count at fixed temperature and an optimal judge temperature at fixed inference sample count. With a near-ideal process reward model, when reasoning is taken into account error shows effective power-law error decay.</p>
+
+      <div class="figure-pair llm-figures">
+        <figure class="figure-card">
+          <img src="assets/img/llm-optimal-k.jpg" alt="LLM generalization error versus number of inference-time samples, displaying a minimum" loading="lazy" width="1200" height="720">
+          <figcaption><strong>Optimal sample count.</strong> Error first falls, then rises as $k$ grows.</figcaption>
+        </figure>
+        <figure class="figure-card">
+          <img src="assets/img/llm-optimal-temperature.jpg" alt="LLM generalization error versus judge temperature, displaying a minimum" loading="lazy" width="1200" height="720">
+          <figcaption><strong>Optimal temperature.</strong> Intermediate reward softness performs best.</figcaption>
+        </figure>
+      </div>
+
+      <figure class="figure-card power-law-figure">
+        <img src="assets/img/power-law.jpg" alt="Log-log plot of error versus sample count for multiple language models with fitted power laws" loading="lazy" width="1200" height="800">
+        <figcaption><strong>Power-law limit.</strong> Real LLMs with a process reward model show effective power-law decay as inference-time samples increase.</figcaption>
+      </figure>
+
+      <div class="takeaway">
+        <span class="takeaway-mark" aria-hidden="true">→</span>
+        <p><strong>Practical takeaway.</strong> Tune inference time samples and reward temperature together, and validate them against judge quality.</p>
+      </div>
+    </section>
+
+    <section id="cite" class="card cite-card">
+      <div class="section-heading">
+        <p class="eyebrow">Reference</p>
+        <h2>Cite this work</h2>
+      </div>
+      <div class="code-wrap">
+        <button class="copy-button" type="button" data-copy-target="bibtex" aria-label="Copy BibTeX citation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V3h13v14h-4v4H3V7h5zm2-2v2h7v8h2V5h-9zm5 4H5v10h10V9z"/></svg>
+          <span>Copy</span>
+        </button>
+        <pre id="bibtex"><code>@article{halder2025demystifying,
+  title   = {Demystifying LLM-as-a-Judge: Analytically Tractable
+             Model for Inference-Time Scaling},
+  author  = {Halder, Indranil and Pehlevan, Cengiz},
+  journal = {arXiv preprint arXiv:2512.19905},
+  year    = {2025},
+  note    = {Published at ICML 2026}
+}</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Published at the <a href="https://icml.cc/">International Conference on Machine Learning 2026</a>.</p>
+    <p class="footer-note">This project page is a concise visual companion to the paper. For full derivations, proofs, and experimental details, please see the PDF.</p>
+  </footer>
+</body>
+</html>
